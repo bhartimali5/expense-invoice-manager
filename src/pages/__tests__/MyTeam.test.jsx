@@ -49,7 +49,7 @@ describe('MyTeam', () => {
 
       await waitFor(() => {
         expect(screen.getByText('My Team')).toBeInTheDocument()
-        expect(screen.getByText('Employees in')).toBeInTheDocument()
+        expect(screen.getByText(/Employees in/)).toBeInTheDocument()
         expect(screen.getByText('Engineering')).toBeInTheDocument()
       })
     })

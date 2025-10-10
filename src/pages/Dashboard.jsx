@@ -43,7 +43,7 @@ function Dashboard() {
               <div className="action-card">
                 <h4>Submit Expense</h4>
                 <p>Create and submit expense reports</p>
-                <button className="btn-primary">Submit Expense</button>
+                <Link to="/submit-expense" className="btn-primary">Submit Expense</Link>
               </div>
             )}
 

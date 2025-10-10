@@ -1,0 +1,390 @@
+import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
+import FileUpload from '../components/FileUpload'
+import CostCategorySplitter from '../components/CostCategorySplitter'
+
+function SubmitExpense() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { submitExpense, saveDraft } = useExpenseSubmission()
+
+  const [formData, setFormData] = useState({
+    documentType: 'expense',
+    date: new Date().toISOString().split('T')[0],
+    vendor: '',
+    totalAmount: '',
+    description: '',
+    files: [],
+    costSegments: [],
+    enableSplitting: false
+  })
+
+  const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const validateForm = () => {
+    const newErrors = {}
+
+    if (!formData.date) {
+      newErrors.date = 'Date is required'
+    }
+
+    if (!formData.vendor || formData.vendor.trim().length < 2) {
+      newErrors.vendor = 'Vendor/supplier name is required (minimum 2 characters)'
+    }
+
+    if (!formData.totalAmount || parseFloat(formData.totalAmount) <= 0) {
+      newErrors.totalAmount = 'Amount must be greater than 0'
+    }
+
+    if (!formData.description || formData.description.trim().length < 10) {
+      newErrors.description = 'Description is required (minimum 10 characters)'
+    }
+
+    if (formData.files.length === 0) {
+      newErrors.files = 'At least one document attachment is required'
+    }
+
+    // Validate cost segments if splitting is enabled
+    if (formData.enableSplitting) {
+      const totalAllocated = formData.costSegments.reduce(
+        (sum, seg) => sum + (parseFloat(seg.amount) || 0),
+        0
+      )
+      const difference = Math.abs(parseFloat(formData.totalAmount) - totalAllocated)
+
+      if (difference > 0.01) {
+        newErrors.costSegments = 'Cost category amounts must equal the total amount'
+      }
+
+      if (formData.costSegments.length === 0) {
+        newErrors.costSegments = 'At least one cost category is required when splitting is enabled'
+      }
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+    // Clear error for this field
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: null }))
+    }
+  }
+
+  const handleFilesChange = (files) => {
+    setFormData(prev => ({ ...prev, files }))
+    if (errors.files) {
+      setErrors(prev => ({ ...prev, files: null }))
+    }
+  }
+
+  const handleCostSegmentsChange = (segments) => {
+    setFormData(prev => ({ ...prev, costSegments: segments }))
+    if (errors.costSegments) {
+      setErrors(prev => ({ ...prev, costSegments: null }))
+    }
+  }
+
+  const handleToggleSplitting = (e) => {
+    const enabled = e.target.checked
+    setFormData(prev => ({
+      ...prev,
+      enableSplitting: enabled,
+      costSegments: enabled ? prev.costSegments : []
+    }))
+  }
+
+  const handleSaveDraft = () => {
+    try {
+      const draft = saveDraft(formData)
+      setMessage({ type: 'success', text: 'Draft saved successfully!' })
+      setTimeout(() => setMessage(null), 3000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 3000)
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+
+    if (!validateForm()) {
+      setMessage({ type: 'error', text: 'Please fix the errors before submitting' })
+      setTimeout(() => setMessage(null), 3000)
+      return
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      // Prepare expense data
+      const expenseData = {
+        documentType: formData.documentType,
+        date: formData.date,
+        vendor: formData.vendor.trim(),
+        totalAmount: parseFloat(formData.totalAmount),
+        description: formData.description.trim(),
+        attachments: formData.files,
+        costSegments: formData.enableSplitting
+          ? formData.costSegments
+          : [{
+              id: `segment-${Date.now()}`,
+              categoryId: 'other',
+              categoryName: 'Other',
+              amount: parseFloat(formData.totalAmount),
+              percentage: 100,
+              description: formData.description.trim()
+            }]
+      }
+
+      const submittedExpense = submitExpense(expenseData)
+
+      setMessage({ type: 'success', text: 'Expense submitted successfully!' })
+
+      // Reset form
+      setTimeout(() => {
+        navigate('/dashboard')
+      }, 1500)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setIsSubmitting(false)
+      setTimeout(() => setMessage(null), 3000)
+    }
+  }
+
+  const handleCancel = () => {
+    if (window.confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
+      navigate('/dashboard')
+    }
+  }
+
+  return (
+    <div className="submit-expense">
+      <div className="page-header">
+        <div>
+          <h1>Submit Expense/Invoice</h1>
+          <p className="page-subtitle">
+            Record a new expense or invoice for processing by the finance team
+          </p>
+        </div>
+        <button
+          onClick={handleCancel}
+          className="btn-secondary"
+          disabled={isSubmitting}
+        >
+          Cancel
+        </button>
+      </div>
+
+      {message && (
+        <div className={`message ${message.type}`}>
+          {message.text}
+        </div>
+      )}
+
+      <div className="expense-info-card">
+        <div className="info-icon">ℹ️</div>
+        <div className="info-content">
+          <strong>What's the difference?</strong>
+          <p>
+            An <strong>Invoice</strong> is a bill from a vendor/supplier for goods or services.
+            An <strong>Expense</strong> is any other business spend that may need reimbursement or payment.
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="expense-form">
+        {/* Document Type */}
+        <div className="form-section">
+          <h3>Document Type</h3>
+          <div className="document-type-selector">
+            <label className={`type-option ${formData.documentType === 'expense' ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="documentType"
+                value="expense"
+                checked={formData.documentType === 'expense'}
+                onChange={(e) => handleInputChange('documentType', e.target.value)}
+              />
+              <div className="type-content">
+                <span className="type-icon">💳</span>
+                <span className="type-name">Expense</span>
+                <span className="type-description">General business expense or reimbursement</span>
+              </div>
+            </label>
+
+            <label className={`type-option ${formData.documentType === 'invoice' ? 'selected' : ''}`}>
+              <input
+                type="radio"
+                name="documentType"
+                value="invoice"
+                checked={formData.documentType === 'invoice'}
+                onChange={(e) => handleInputChange('documentType', e.target.value)}
+              />
+              <div className="type-content">
+                <span className="type-icon">📄</span>
+                <span className="type-name">Invoice</span>
+                <span className="type-description">Vendor bill for goods or services</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        {/* Basic Information */}
+        <div className="form-section">
+          <h3>Basic Information</h3>
+          <div className="form-grid">
+            <div className="form-field">
+              <label htmlFor="date">
+                Date <span className="required">*</span>
+              </label>
+              <input
+                id="date"
+                type="date"
+                value={formData.date}
+                onChange={(e) => handleInputChange('date', e.target.value)}
+                max={new Date().toISOString().split('T')[0]}
+                className={errors.date ? 'error' : ''}
+              />
+              {errors.date && <span className="error-message">{errors.date}</span>}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="vendor">
+                Vendor/Supplier Name <span className="required">*</span>
+              </label>
+              <input
+                id="vendor"
+                type="text"
+                value={formData.vendor}
+                onChange={(e) => handleInputChange('vendor', e.target.value)}
+                placeholder="Enter vendor or supplier name..."
+                className={errors.vendor ? 'error' : ''}
+              />
+              {errors.vendor && <span className="error-message">{errors.vendor}</span>}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="totalAmount">
+                Total Amount ($) <span className="required">*</span>
+              </label>
+              <input
+                id="totalAmount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={formData.totalAmount}
+                onChange={(e) => handleInputChange('totalAmount', e.target.value)}
+                placeholder="0.00"
+                className={errors.totalAmount ? 'error' : ''}
+              />
+              {errors.totalAmount && <span className="error-message">{errors.totalAmount}</span>}
+            </div>
+
+            <div className="form-field full-width">
+              <label htmlFor="description">
+                Description/Purpose <span className="required">*</span>
+              </label>
+              <textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+                placeholder="Describe the purpose of this expense (minimum 10 characters)..."
+                rows="4"
+                className={errors.description ? 'error' : ''}
+              />
+              {errors.description && <span className="error-message">{errors.description}</span>}
+              <span className="char-count">{formData.description.length} characters</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Document Attachments */}
+        <div className="form-section">
+          <h3>
+            Document Attachments <span className="required">*</span>
+          </h3>
+          <p className="section-description">
+            Upload receipts, invoices, or supporting documents
+          </p>
+          <FileUpload
+            files={formData.files}
+            onChange={handleFilesChange}
+            maxFiles={5}
+          />
+          {errors.files && <span className="error-message">{errors.files}</span>}
+        </div>
+
+        {/* Cost Category Breakdown */}
+        <div className="form-section">
+          <div className="section-header-with-toggle">
+            <div>
+              <h3>Cost Category Breakdown</h3>
+              <p className="section-description">
+                Optionally split this expense across multiple cost categories for detailed tracking
+              </p>
+            </div>
+            <label className="toggle-switch-label">
+              <input
+                type="checkbox"
+                checked={formData.enableSplitting}
+                onChange={handleToggleSplitting}
+              />
+              <span className="toggle-switch-slider"></span>
+              <span className="toggle-label-text">
+                {formData.enableSplitting ? 'Enabled' : 'Disabled'}
+              </span>
+            </label>
+          </div>
+
+          {formData.enableSplitting && (
+            <CostCategorySplitter
+              totalAmount={parseFloat(formData.totalAmount) || 0}
+              segments={formData.costSegments}
+              onChange={handleCostSegmentsChange}
+              enableSplitting={formData.enableSplitting}
+            />
+          )}
+          {errors.costSegments && <span className="error-message">{errors.costSegments}</span>}
+        </div>
+
+        {/* Form Actions */}
+        <div className="form-actions">
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            className="btn-outline"
+            disabled={isSubmitting}
+          >
+            Save as Draft
+          </button>
+          <div className="primary-actions">
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="btn-secondary"
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Submitting...' : 'Submit Expense'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+export default SubmitExpense

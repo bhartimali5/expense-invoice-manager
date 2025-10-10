@@ -4,17 +4,12 @@ import { ROLES, DEPARTMENTS } from '../utils/constants'
 export const AuthContext = createContext(null)
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  // Check if user is logged in on mount
-  useEffect(() => {
+  // Initialize user state synchronously from localStorage
+  const [user, setUser] = useState(() => {
     const storedUser = localStorage.getItem('currentUser')
-    if (storedUser) {
-      setUser(JSON.parse(storedUser))
-    }
-    setLoading(false)
-  }, [])
+    return storedUser ? JSON.parse(storedUser) : null
+  })
+  const [loading, setLoading] = useState(false)
 
   const register = (userData) => {
     try {

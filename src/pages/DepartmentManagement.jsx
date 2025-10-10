@@ -5,6 +5,7 @@ import { useDepartments } from '../hooks/useDepartments'
 function DepartmentManagement() {
   const navigate = useNavigate()
   const {
+    departments,
     getDepartmentStats,
     createDepartment,
     updateDepartment,
@@ -21,7 +22,7 @@ function DepartmentManagement() {
 
   useEffect(() => {
     loadDepartmentStats()
-  }, [])
+  }, [departments])
 
   const loadDepartmentStats = () => {
     const stats = getDepartmentStats()
