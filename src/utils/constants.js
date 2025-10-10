@@ -6,7 +6,13 @@ export const ROLES = {
   FINANCE: 'Finance'
 }
 
-// Available departments
+// Default departments (cannot be deleted)
+export const DEFAULT_DEPARTMENTS = {
+  ADMIN: 'Admin',
+  UNASSIGNED: 'Unassigned'
+}
+
+// Available departments (backward compatibility)
 export const DEPARTMENTS = {
   ADMIN: 'Admin',
   SALES: 'Sales',
@@ -21,6 +27,7 @@ export const DEPARTMENTS = {
 export const PERMISSIONS = {
   [ROLES.ADMIN]: {
     canManageUsers: true,
+    canManageDepartments: true,
     canSubmitExpenses: true,
     canApproveExpenses: true,
     canViewAllExpenses: true,
@@ -28,6 +35,7 @@ export const PERMISSIONS = {
   },
   [ROLES.EMPLOYEE]: {
     canManageUsers: false,
+    canManageDepartments: false,
     canSubmitExpenses: true,
     canApproveExpenses: false,
     canViewAllExpenses: false,
@@ -35,6 +43,7 @@ export const PERMISSIONS = {
   },
   [ROLES.MANAGER]: {
     canManageUsers: false,
+    canManageDepartments: false,
     canSubmitExpenses: true,
     canApproveExpenses: true,      // Only their department
     canViewAllExpenses: false,     // Only their department
@@ -42,6 +51,7 @@ export const PERMISSIONS = {
   },
   [ROLES.FINANCE]: {
     canManageUsers: false,
+    canManageDepartments: false,
     canSubmitExpenses: false,
     canApproveExpenses: true,      // All departments
     canViewAllExpenses: true,      // All departments
@@ -65,7 +75,26 @@ export const getRolesList = () => {
   return Object.values(ROLES)
 }
 
-// Get list of all departments for dropdowns
+// Get list of all departments for dropdowns (now dynamic)
 export const getDepartmentsList = () => {
-  return Object.values(DEPARTMENTS)
+  const customDepartments = JSON.parse(localStorage.getItem('departments') || '[]')
+  const defaultDepts = Object.values(DEPARTMENTS)
+
+  // Merge default departments with custom ones, removing duplicates
+  const allDepts = [...new Set([...defaultDepts, ...customDepartments.map(d => d.name)])]
+  return allDepts.sort()
+}
+
+// Initialize default departments in localStorage if not present
+export const initializeDepartments = () => {
+  const stored = localStorage.getItem('departments')
+  if (!stored) {
+    const defaultDepts = Object.values(DEPARTMENTS).map((name, index) => ({
+      id: `dept-${Date.now()}-${index}`,
+      name,
+      isDefault: Object.values(DEFAULT_DEPARTMENTS).includes(name),
+      createdAt: new Date().toISOString()
+    }))
+    localStorage.setItem('departments', JSON.stringify(defaultDepts))
+  }
 }

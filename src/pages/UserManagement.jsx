@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { useDepartments } from '../hooks/useDepartments'
 import { useNavigate } from 'react-router-dom'
-import { getRolesList, getDepartmentsList } from '../utils/constants'
+import { getRolesList } from '../utils/constants'
 
 function UserManagement() {
   const { user, getAllUsers, updateUserRole } = useAuth()
+  const { departments: deptList } = useDepartments()
   const navigate = useNavigate()
   const [users, setUsers] = useState([])
   const [editingUser, setEditingUser] = useState(null)
@@ -13,7 +15,7 @@ function UserManagement() {
   const [message, setMessage] = useState('')
 
   const roles = getRolesList()
-  const departments = getDepartmentsList()
+  const departments = deptList.map(d => d.name).sort()
 
   useEffect(() => {
     loadUsers()

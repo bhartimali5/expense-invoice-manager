@@ -70,6 +70,14 @@ function Dashboard() {
                 <Link to="/users" className="btn-primary">Manage Users</Link>
               </div>
             )}
+
+            {permissions.canManageDepartments && (
+              <div className="action-card">
+                <h4>Manage Departments</h4>
+                <p>Create and manage departments/cost centers</p>
+                <Link to="/departments" className="btn-primary">Manage Departments</Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import UserManagement from '../UserManagement'
 import { AuthProvider } from '../../context/AuthContext'
+import { DepartmentProvider } from '../../context/DepartmentContext'
 import { ROLES, DEPARTMENTS } from '../../utils/constants'
 import React from 'react'
 
@@ -27,7 +28,9 @@ const renderWithRouter = (component, currentUser = null, allUsers = []) => {
 
   return render(
     <BrowserRouter>
-      <AuthProvider>{component}</AuthProvider>
+      <AuthProvider>
+        <DepartmentProvider>{component}</DepartmentProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
