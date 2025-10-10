@@ -9,6 +9,9 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import UserManagement from './pages/UserManagement'
 import DepartmentManagement from './pages/DepartmentManagement'
+import MyTeam from './pages/MyTeam'
+import ApproveExpenses from './pages/ApproveExpenses'
+import FinanceSettings from './pages/FinanceSettings'
 import { ROLES } from './utils/constants'
 
 function App() {
@@ -43,6 +46,36 @@ function App() {
                 <PrivateRoute>
                   <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
                     <DepartmentManagement />
+                  </RoleProtectedRoute>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/my-team"
+              element={
+                <PrivateRoute>
+                  <RoleProtectedRoute allowedRoles={[ROLES.ADMIN, ROLES.MANAGER]}>
+                    <MyTeam />
+                  </RoleProtectedRoute>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/approve-expenses"
+              element={
+                <PrivateRoute>
+                  <RoleProtectedRoute allowedRoles={[ROLES.ADMIN, ROLES.MANAGER, ROLES.FINANCE]}>
+                    <ApproveExpenses />
+                  </RoleProtectedRoute>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/finance-settings"
+              element={
+                <PrivateRoute>
+                  <RoleProtectedRoute allowedRoles={[ROLES.ADMIN, ROLES.FINANCE]}>
+                    <FinanceSettings />
                   </RoleProtectedRoute>
                 </PrivateRoute>
               }

@@ -372,4 +372,233 @@ describe('Dashboard', () => {
       })
     })
   })
+
+  describe('Approve Expenses Action Card - Permission Enforcement', () => {
+    it('should show Approve Expenses card with link for Manager', async () => {
+      const managerUser = {
+        id: '3',
+        name: 'Manager User',
+        email: 'manager@test.com',
+        role: ROLES.MANAGER,
+        department: DEPARTMENTS.ENGINEERING
+      }
+
+      renderWithRouter(<Dashboard />, managerUser)
+
+      await waitFor(() => {
+        const approveLink = screen.getByText('View Pending')
+        expect(approveLink).toBeInTheDocument()
+        expect(approveLink).toHaveAttribute('href', '/approve-expenses')
+      })
+    })
+
+    it('should show Approve Expenses card with link for Finance', async () => {
+      const financeUser = {
+        id: '4',
+        name: 'Finance User',
+        email: 'finance@test.com',
+        role: ROLES.FINANCE,
+        department: DEPARTMENTS.FINANCE
+      }
+
+      renderWithRouter(<Dashboard />, financeUser)
+
+      await waitFor(() => {
+        const approveLink = screen.getByText('View Pending')
+        expect(approveLink).toBeInTheDocument()
+        expect(approveLink).toHaveAttribute('href', '/approve-expenses')
+      })
+    })
+
+    it('should show Approve Expenses card with link for Admin', async () => {
+      const adminUser = {
+        id: '1',
+        name: 'Admin User',
+        email: 'admin@test.com',
+        role: ROLES.ADMIN,
+        department: DEPARTMENTS.ADMIN
+      }
+
+      renderWithRouter(<Dashboard />, adminUser)
+
+      await waitFor(() => {
+        const approveLink = screen.getByText('View Pending')
+        expect(approveLink).toBeInTheDocument()
+        expect(approveLink).toHaveAttribute('href', '/approve-expenses')
+      })
+    })
+
+    it('should NOT show Approve Expenses card for Employee', async () => {
+      const employeeUser = {
+        id: '2',
+        name: 'Employee User',
+        email: 'employee@test.com',
+        role: ROLES.EMPLOYEE,
+        department: DEPARTMENTS.SALES
+      }
+
+      renderWithRouter(<Dashboard />, employeeUser)
+
+      await waitFor(() => {
+        expect(screen.queryByText('Approve Expenses')).not.toBeInTheDocument()
+        expect(screen.queryByText('View Pending')).not.toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('Finance Settings Action Card - Permission Enforcement', () => {
+    it('should show Finance Settings card for Finance role', async () => {
+      const financeUser = {
+        id: '4',
+        name: 'Finance User',
+        email: 'finance@test.com',
+        role: ROLES.FINANCE,
+        department: DEPARTMENTS.FINANCE
+      }
+
+      renderWithRouter(<Dashboard />, financeUser)
+
+      await waitFor(() => {
+        expect(screen.getByText('Finance Settings')).toBeInTheDocument()
+        expect(screen.getByText('Configure expense policies and thresholds')).toBeInTheDocument()
+      })
+    })
+
+    it('should show Finance Settings card with link for Finance', async () => {
+      const financeUser = {
+        id: '4',
+        name: 'Finance User',
+        email: 'finance@test.com',
+        role: ROLES.FINANCE,
+        department: DEPARTMENTS.FINANCE
+      }
+
+      renderWithRouter(<Dashboard />, financeUser)
+
+      await waitFor(() => {
+        const settingsLink = screen.getByText('Manage Settings')
+        expect(settingsLink).toBeInTheDocument()
+        expect(settingsLink).toHaveAttribute('href', '/finance-settings')
+      })
+    })
+
+    it('should show Finance Settings card for Admin', async () => {
+      const adminUser = {
+        id: '1',
+        name: 'Admin User',
+        email: 'admin@test.com',
+        role: ROLES.ADMIN,
+        department: DEPARTMENTS.ADMIN
+      }
+
+      renderWithRouter(<Dashboard />, adminUser)
+
+      await waitFor(() => {
+        expect(screen.getByText('Finance Settings')).toBeInTheDocument()
+        const settingsLink = screen.getByText('Manage Settings')
+        expect(settingsLink).toHaveAttribute('href', '/finance-settings')
+      })
+    })
+
+    it('should NOT show Finance Settings card for Employee', async () => {
+      const employeeUser = {
+        id: '2',
+        name: 'Employee User',
+        email: 'employee@test.com',
+        role: ROLES.EMPLOYEE,
+        department: DEPARTMENTS.SALES
+      }
+
+      renderWithRouter(<Dashboard />, employeeUser)
+
+      await waitFor(() => {
+        expect(screen.queryByText('Finance Settings')).not.toBeInTheDocument()
+        expect(screen.queryByText('Configure expense policies and thresholds')).not.toBeInTheDocument()
+      })
+    })
+
+    it('should NOT show Finance Settings card for Manager', async () => {
+      const managerUser = {
+        id: '3',
+        name: 'Manager User',
+        email: 'manager@test.com',
+        role: ROLES.MANAGER,
+        department: DEPARTMENTS.ENGINEERING
+      }
+
+      renderWithRouter(<Dashboard />, managerUser)
+
+      await waitFor(() => {
+        expect(screen.queryByText('Finance Settings')).not.toBeInTheDocument()
+        expect(screen.queryByText('Configure expense policies and thresholds')).not.toBeInTheDocument()
+      })
+    })
+  })
+
+  describe('My Team Action Card - Permission Enforcement', () => {
+    it('should show My Team card for Manager', async () => {
+      const managerUser = {
+        id: '3',
+        name: 'Manager User',
+        email: 'manager@test.com',
+        role: ROLES.MANAGER,
+        department: DEPARTMENTS.ENGINEERING
+      }
+
+      renderWithRouter(<Dashboard />, managerUser)
+
+      await waitFor(() => {
+        expect(screen.getByText('My Team')).toBeInTheDocument()
+        expect(screen.getByText('View employees in your department')).toBeInTheDocument()
+      })
+    })
+
+    it('should show My Team card for Admin', async () => {
+      const adminUser = {
+        id: '1',
+        name: 'Admin User',
+        email: 'admin@test.com',
+        role: ROLES.ADMIN,
+        department: DEPARTMENTS.ADMIN
+      }
+
+      renderWithRouter(<Dashboard />, adminUser)
+
+      await waitFor(() => {
+        expect(screen.getByText('My Team')).toBeInTheDocument()
+      })
+    })
+
+    it('should NOT show My Team card for Employee', async () => {
+      const employeeUser = {
+        id: '2',
+        name: 'Employee User',
+        email: 'employee@test.com',
+        role: ROLES.EMPLOYEE,
+        department: DEPARTMENTS.SALES
+      }
+
+      renderWithRouter(<Dashboard />, employeeUser)
+
+      await waitFor(() => {
+        expect(screen.queryByText('My Team')).not.toBeInTheDocument()
+      })
+    })
+
+    it('should NOT show My Team card for Finance', async () => {
+      const financeUser = {
+        id: '4',
+        name: 'Finance User',
+        email: 'finance@test.com',
+        role: ROLES.FINANCE,
+        department: DEPARTMENTS.FINANCE
+      }
+
+      renderWithRouter(<Dashboard />, financeUser)
+
+      await waitFor(() => {
+        expect(screen.queryByText('My Team')).not.toBeInTheDocument()
+      })
+    })
+  })
 })

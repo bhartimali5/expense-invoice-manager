@@ -51,7 +51,7 @@ function Dashboard() {
               <div className="action-card">
                 <h4>Approve Expenses</h4>
                 <p>Review and approve {permissions.isAdmin || permissions.isFinance ? 'all' : 'team'} expenses</p>
-                <button className="btn-primary">View Pending</button>
+                <Link to="/approve-expenses" className="btn-primary">View Pending</Link>
               </div>
             )}
 
@@ -76,6 +76,22 @@ function Dashboard() {
                 <h4>Manage Departments</h4>
                 <p>Create and manage departments/cost centers</p>
                 <Link to="/departments" className="btn-primary">Manage Departments</Link>
+              </div>
+            )}
+
+            {(permissions.isManager || permissions.isAdmin) && (
+              <div className="action-card">
+                <h4>My Team</h4>
+                <p>View employees in your department</p>
+                <Link to="/my-team" className="btn-primary">View Team</Link>
+              </div>
+            )}
+
+            {(permissions.isFinance || permissions.isAdmin) && (
+              <div className="action-card">
+                <h4>Finance Settings</h4>
+                <p>Configure expense policies and thresholds</p>
+                <Link to="/finance-settings" className="btn-primary">Manage Settings</Link>
               </div>
             )}
           </div>
