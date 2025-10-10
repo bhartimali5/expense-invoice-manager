@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect } from 'react'
+import { ROLES, DEPARTMENTS } from '../utils/constants'
 
 export const AuthContext = createContext(null)
 
@@ -26,12 +27,17 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: 'User with this email already exists' }
       }
 
-      // Create new user
+      // Determine if this is the first user (will become Admin)
+      const isFirstUser = users.length === 0
+
+      // Create new user with auto-assigned role and department
       const newUser = {
         id: Date.now().toString(),
         name: userData.name,
         email: userData.email,
         password: userData.password, // Note: In production, this should be hashed
+        role: isFirstUser ? ROLES.ADMIN : ROLES.EMPLOYEE,
+        department: isFirstUser ? DEPARTMENTS.ADMIN : DEPARTMENTS.UNASSIGNED,
         createdAt: new Date().toISOString()
       }
 
@@ -80,11 +86,60 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('currentUser')
   }
 
+  const updateUserRole = (userId, newRole, newDepartment) => {
+    try {
+      // Get all users
+      const users = JSON.parse(localStorage.getItem('users') || '[]')
+
+      // Find and update the user
+      const userIndex = users.findIndex(u => u.id === userId)
+      if (userIndex === -1) {
+        return { success: false, message: 'User not found' }
+      }
+
+      users[userIndex] = {
+        ...users[userIndex],
+        role: newRole,
+        department: newDepartment
+      }
+
+      // Save updated users
+      localStorage.setItem('users', JSON.stringify(users))
+
+      // If updating current user, update their session
+      if (user && user.id === userId) {
+        const updatedUser = { ...users[userIndex] }
+        delete updatedUser.password
+        setUser(updatedUser)
+        localStorage.setItem('currentUser', JSON.stringify(updatedUser))
+      }
+
+      return { success: true, message: 'User role updated successfully' }
+    } catch (error) {
+      return { success: false, message: 'Failed to update user role' }
+    }
+  }
+
+  const getAllUsers = () => {
+    try {
+      const users = JSON.parse(localStorage.getItem('users') || '[]')
+      // Return users without passwords
+      return users.map(u => {
+        const { password, ...userWithoutPassword } = u
+        return userWithoutPassword
+      })
+    } catch (error) {
+      return []
+    }
+  }
+
   const value = {
     user,
     login,
     logout,
     register,
+    updateUserRole,
+    getAllUsers,
     isAuthenticated: !!user
   }
 
