@@ -1,7 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
+import { useCurrency } from '../hooks/useCurrency'
+import { SUPPORTED_CURRENCIES } from '../utils/currencies'
 
 // Mock finance settings data
 const INITIAL_SETTINGS = {
@@ -30,8 +32,61 @@ function FinanceSettings() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const permissions = usePermissions()
+  const { exchangeRates, updateExchangeRate, getExchangeRate, baseCurrency, lastUpdated } = useCurrency()
   const [settings, setSettings] = useState(INITIAL_SETTINGS)
   const [message, setMessage] = useState(null)
+  const [localRates, setLocalRates] = useState({})
+
+  // Initialize local rates from context on mount
+  useEffect(() => {
+    setLocalRates(exchangeRates)
+  }, [exchangeRates])
+
+  const handleExchangeRateChange = (currencyCode, value) => {
+    const rate = parseFloat(value)
+    if (!isNaN(rate) && rate > 0) {
+      setLocalRates(prev => ({
+        ...prev,
+        [currencyCode]: rate
+      }))
+    }
+  }
+
+  const handleSaveExchangeRates = () => {
+    try {
+      // Update all modified exchange rates
+      Object.keys(localRates).forEach(currencyCode => {
+        if (currencyCode !== baseCurrency && localRates[currencyCode] !== exchangeRates[currencyCode]) {
+          updateExchangeRate(currencyCode, localRates[currencyCode])
+        }
+      })
+      setMessage({ type: 'success', text: 'Exchange rates updated successfully!' })
+      setTimeout(() => setMessage(null), 3000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 3000)
+    }
+  }
+
+  const handleResetExchangeRates = () => {
+    setLocalRates(exchangeRates)
+    setMessage({ type: 'success', text: 'Exchange rates reset!' })
+    setTimeout(() => setMessage(null), 3000)
+  }
+
+  const formatLastUpdated = (currencyCode) => {
+    const timestamp = lastUpdated[currencyCode]
+    if (!timestamp) return 'Never updated'
+
+    const date = new Date(timestamp)
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
 
   const handleCategoryToggle = (categoryId) => {
     setSettings(prev => ({
@@ -129,6 +184,66 @@ function FinanceSettings() {
       </div>
 
       <div className="settings-container">
+        {/* Exchange Rates Section */}
+        <div className="settings-section">
+          <div className="section-header">
+            <h3>Currency Exchange Rates</h3>
+            <p className="section-description">
+              Manage exchange rates for multi-currency expense submissions. All rates are relative to {baseCurrency}.
+            </p>
+          </div>
+          <div className="exchange-rates-grid">
+            {SUPPORTED_CURRENCIES
+              .filter(curr => curr.code !== baseCurrency)
+              .map(currency => (
+                <div key={currency.code} className="exchange-rate-item">
+                  <div className="currency-header">
+                    <div className="currency-info">
+                      <span className="currency-symbol-large">{currency.symbol}</span>
+                      <div className="currency-details">
+                        <span className="currency-code">{currency.code}</span>
+                        <span className="currency-name">{currency.name}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rate-input-group">
+                    <div className="rate-label">1 {currency.code} =</div>
+                    <input
+                      type="number"
+                      className="rate-input"
+                      value={localRates[currency.code] || ''}
+                      onChange={(e) => handleExchangeRateChange(currency.code, e.target.value)}
+                      min="0"
+                      step="0.0001"
+                      placeholder="0.0000"
+                    />
+                    <div className="rate-currency">{baseCurrency}</div>
+                  </div>
+                  <div className="last-updated">
+                    Last updated: {formatLastUpdated(currency.code)}
+                  </div>
+                </div>
+              ))}
+          </div>
+          <div className="exchange-rate-actions">
+            <button onClick={handleSaveExchangeRates} className="btn-primary">
+              Save Exchange Rates
+            </button>
+            <button onClick={handleResetExchangeRates} className="btn-secondary">
+              Reset Changes
+            </button>
+          </div>
+          <div className="info-card">
+            <h4>📌 Important Notes</h4>
+            <ul>
+              <li>Exchange rates are used to convert foreign currency expenses to {baseCurrency} for consistent reporting.</li>
+              <li>Rates should be updated regularly to reflect current market conditions.</li>
+              <li>All historical expenses retain their original conversion rates.</li>
+              <li>Changes to exchange rates only affect new expense submissions.</li>
+            </ul>
+          </div>
+        </div>
+
         {/* Expense Categories Section */}
         <div className="settings-section">
           <div className="section-header">

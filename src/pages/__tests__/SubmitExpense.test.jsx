@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import SubmitExpense from '../SubmitExpense'
 import { AuthProvider } from '../../context/AuthContext'
 import { ExpenseSubmissionProvider } from '../../context/ExpenseSubmissionContext'
+import { CurrencyProvider } from '../../context/CurrencyContext'
 
 const mockNavigate = vi.fn()
 
@@ -23,9 +24,11 @@ const renderWithProviders = (currentUser) => {
   return render(
     <BrowserRouter>
       <AuthProvider>
-        <ExpenseSubmissionProvider>
-          <SubmitExpense />
-        </ExpenseSubmissionProvider>
+        <CurrencyProvider>
+          <ExpenseSubmissionProvider>
+            <SubmitExpense />
+          </ExpenseSubmissionProvider>
+        </CurrencyProvider>
       </AuthProvider>
     </BrowserRouter>
   )

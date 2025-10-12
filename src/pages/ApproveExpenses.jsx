@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
+import { formatCurrency as formatCurrencyUtil } from '../utils/currencyFormatter'
+import Tooltip from '../components/Tooltip'
 
 function ApproveExpenses() {
   const navigate = useNavigate()
@@ -194,7 +196,30 @@ function ApproveExpenses() {
                     </td>
                     <td className="expense-description">{expense.description}</td>
                     <td>{formatDate(expense.date)}</td>
-                    <td className="expense-amount">{formatCurrency(expense.totalAmount)}</td>
+                    <td>
+                      <div className="expense-amount">
+                        {expense.originalCurrency && expense.originalCurrency !== 'USD' ? (
+                          <>
+                            <span className="original-amount">
+                              {formatCurrencyUtil(expense.originalAmount, expense.originalCurrency)}
+                            </span>
+                            <span className="converted-amount">
+                              ≈ {formatCurrency(expense.baseAmount || expense.totalAmount)}
+                              <Tooltip
+                                text={`Exchange rate: 1 ${expense.originalCurrency} = ${expense.exchangeRate?.toFixed(4)} USD (converted on ${formatDate(expense.conversionDate || expense.date)})`}
+                                position="left"
+                              >
+                                <span className="exchange-rate-icon"> 🔄</span>
+                              </Tooltip>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="base-amount">
+                            {formatCurrency(expense.totalAmount)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td>
                       <div className="action-buttons">
                         <button

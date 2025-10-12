@@ -3,6 +3,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import FinanceSettings from '../FinanceSettings'
 import { AuthProvider } from '../../context/AuthContext'
+import { CurrencyProvider } from '../../context/CurrencyContext'
 import React from 'react'
 
 const mockNavigate = vi.fn()
@@ -23,7 +24,11 @@ const renderWithRouter = (component, currentUser) => {
 
   return render(
     <BrowserRouter>
-      <AuthProvider>{component}</AuthProvider>
+      <AuthProvider>
+        <CurrencyProvider>
+          {component}
+        </CurrencyProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

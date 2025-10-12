@@ -2,19 +2,24 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
+import { useCurrency } from '../hooks/useCurrency'
 import FileUpload from '../components/FileUpload'
 import CostCategorySplitter from '../components/CostCategorySplitter'
 import Tooltip from '../components/Tooltip'
+import { SUPPORTED_CURRENCIES, getCurrencySymbol } from '../utils/currencies'
+import { formatCurrency } from '../utils/currencyFormatter'
 
 function SubmitExpense() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { submitExpense, saveDraft } = useExpenseSubmission()
+  const { convertCurrency, getExchangeRate, baseCurrency } = useCurrency()
 
   const [formData, setFormData] = useState({
     documentType: 'expense',
     date: new Date().toISOString().split('T')[0],
     vendor: '',
+    currency: 'USD',
     totalAmount: '',
     description: '',
     files: [],
@@ -124,21 +129,39 @@ function SubmitExpense() {
     setIsSubmitting(true)
 
     try {
-      // Prepare expense data
+      const originalAmount = parseFloat(formData.totalAmount)
+      const baseAmount = convertCurrency(originalAmount, formData.currency, baseCurrency)
+      const exchangeRate = getExchangeRate(formData.currency)
+
+      // Prepare expense data with currency information
       const expenseData = {
         documentType: formData.documentType,
         date: formData.date,
         vendor: formData.vendor.trim(),
-        totalAmount: parseFloat(formData.totalAmount),
+        // Currency fields
+        originalCurrency: formData.currency,
+        originalAmount: originalAmount,
+        baseCurrency: baseCurrency,
+        baseAmount: baseAmount,
+        exchangeRate: exchangeRate,
+        conversionDate: new Date().toISOString(),
+        // Keep totalAmount for backwards compatibility
+        totalAmount: baseAmount,
         description: formData.description.trim(),
         attachments: formData.files,
         costSegments: formData.enableSplitting
-          ? formData.costSegments
+          ? formData.costSegments.map(seg => ({
+              ...seg,
+              originalAmount: seg.amount,
+              baseAmount: convertCurrency(seg.amount, formData.currency, baseCurrency)
+            }))
           : [{
               id: `segment-${Date.now()}`,
               categoryId: 'other',
               categoryName: 'Other',
-              amount: parseFloat(formData.totalAmount),
+              amount: baseAmount,
+              originalAmount: originalAmount,
+              baseAmount: baseAmount,
               percentage: 100,
               description: formData.description.trim()
             }]
@@ -199,6 +222,9 @@ function SubmitExpense() {
             </li>
             <li>
               <strong>Expense:</strong> Any other business cost you paid that may need reimbursement or payment (e.g., travel, meals, supplies).
+            </li>
+            <li>
+              <strong>Currency:</strong> Select the currency you used for the expense. The system automatically converts foreign currencies to USD for consistent reporting.
             </li>
             <li>
               <strong>Segment:</strong> A way to split one expense across multiple budget categories. For example, a $100 conference expense might be 60% Travel ($60) and 40% Meals ($40).
@@ -291,8 +317,33 @@ function SubmitExpense() {
             </div>
 
             <div className="form-field">
+              <label htmlFor="currency">
+                Currency <span className="required">*</span>{' '}
+                <Tooltip
+                  text="Select the currency in which you made this expense. The system will convert it to USD for reporting."
+                  position="right"
+                >
+                  <span className="help-icon-small">?</span>
+                </Tooltip>
+              </label>
+              <select
+                id="currency"
+                value={formData.currency}
+                onChange={(e) => handleInputChange('currency', e.target.value)}
+                className={errors.currency ? 'error' : ''}
+              >
+                {SUPPORTED_CURRENCIES.map(curr => (
+                  <option key={curr.code} value={curr.code}>
+                    {curr.symbol} {curr.code} - {curr.name}
+                  </option>
+                ))}
+              </select>
+              {errors.currency && <span className="error-message">{errors.currency}</span>}
+            </div>
+
+            <div className="form-field">
               <label htmlFor="totalAmount">
-                Total Amount ($) <span className="required">*</span>{' '}
+                Total Amount ({getCurrencySymbol(formData.currency)}) <span className="required">*</span>{' '}
                 <Tooltip
                   text="The complete amount including all taxes and fees. This is the total you paid or will pay."
                   position="right"
@@ -311,6 +362,17 @@ function SubmitExpense() {
                 className={errors.totalAmount ? 'error' : ''}
               />
               {errors.totalAmount && <span className="error-message">{errors.totalAmount}</span>}
+              {formData.totalAmount && formData.currency !== baseCurrency && (
+                <div className="currency-preview">
+                  ≈ {formatCurrency(
+                    convertCurrency(parseFloat(formData.totalAmount), formData.currency, baseCurrency),
+                    baseCurrency
+                  )} {baseCurrency}
+                  <span className="exchange-rate-info">
+                    {' '}(Rate: 1 {formData.currency} = {getExchangeRate(formData.currency).toFixed(4)} {baseCurrency})
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="form-field full-width">

@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext'
 import { DepartmentProvider } from './context/DepartmentContext'
 import { ExpenseSubmissionProvider } from './context/ExpenseSubmissionContext'
+import { CurrencyProvider } from './context/CurrencyContext'
 import PrivateRoute from './components/PrivateRoute'
 import RoleProtectedRoute from './components/RoleProtectedRoute'
 import Login from './pages/Login'
@@ -20,8 +21,9 @@ function App() {
   return (
     <AuthProvider>
       <DepartmentProvider>
-        <ExpenseSubmissionProvider>
-          <Router>
+        <CurrencyProvider>
+          <ExpenseSubmissionProvider>
+            <Router>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -93,8 +95,9 @@ function App() {
               />
               <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
-          </Router>
-        </ExpenseSubmissionProvider>
+            </Router>
+          </ExpenseSubmissionProvider>
+        </CurrencyProvider>
       </DepartmentProvider>
     </AuthProvider>
   )
