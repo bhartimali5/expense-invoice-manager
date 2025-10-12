@@ -409,4 +409,327 @@ describe('ExpenseSubmissionContext', () => {
       })
     })
   })
+
+  describe('Approval Workflow Methods', () => {
+    const mockManager = {
+      id: 'mgr-1',
+      name: 'Manager User',
+      email: 'manager@example.com',
+      role: 'Manager',
+      department: 'Engineering'
+    }
+
+    describe('approveExpense', () => {
+      it('should approve an expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const updatedExpense = contextValue.approveExpense(expense.id, mockManager, 'Looks good')
+
+        expect(updatedExpense.status).toBe('approved')
+        expect(updatedExpense.approvedBy).toBe(mockManager.name)
+        expect(updatedExpense.approvedById).toBe(mockManager.id)
+        expect(updatedExpense.approvedAt).toBeDefined()
+      })
+
+      it('should add approval action to history', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const updatedExpense = contextValue.approveExpense(expense.id, mockManager, 'Approved')
+
+        expect(updatedExpense.approvalHistory).toBeDefined()
+        expect(updatedExpense.approvalHistory.length).toBeGreaterThan(1)
+        const lastAction = updatedExpense.approvalHistory[updatedExpense.approvalHistory.length - 1]
+        expect(lastAction.action).toBe('approved')
+        expect(lastAction.actionBy).toBe(mockManager.name)
+        expect(lastAction.comment).toBe('Approved')
+      })
+
+      it('should handle notification callback', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const notificationCallback = vi.fn()
+        contextValue.approveExpense(expense.id, mockManager, 'Approved', notificationCallback)
+
+        expect(notificationCallback).toHaveBeenCalled()
+      })
+
+      it('should throw error for non-existent expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        expect(() => {
+          contextValue.approveExpense('non-existent-id', mockManager)
+        }).toThrow('Expense not found')
+      })
+    })
+
+    describe('rejectExpense', () => {
+      it('should reject an expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const updatedExpense = contextValue.rejectExpense(expense.id, mockManager, 'Missing receipt')
+
+        expect(updatedExpense.status).toBe('rejected')
+      })
+
+      it('should add rejection action to history with reason', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const reason = 'Missing required documentation'
+        const updatedExpense = contextValue.rejectExpense(expense.id, mockManager, reason)
+
+        const lastAction = updatedExpense.approvalHistory[updatedExpense.approvalHistory.length - 1]
+        expect(lastAction.action).toBe('rejected')
+        expect(lastAction.comment).toBe(reason)
+      })
+
+      it('should handle notification callback', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const notificationCallback = vi.fn()
+        contextValue.rejectExpense(expense.id, mockManager, 'Rejected', notificationCallback)
+
+        expect(notificationCallback).toHaveBeenCalled()
+      })
+
+      it('should throw error for non-existent expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        expect(() => {
+          contextValue.rejectExpense('non-existent-id', mockManager, 'Reason')
+        }).toThrow('Expense not found')
+      })
+    })
+
+    describe('commentOnExpense', () => {
+      it('should add comment to expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const comment = 'Please provide more details'
+        const updatedExpense = contextValue.commentOnExpense(expense.id, mockManager, comment)
+
+        const lastAction = updatedExpense.approvalHistory[updatedExpense.approvalHistory.length - 1]
+        expect(lastAction.action).toBe('commented')
+        expect(lastAction.comment).toBe(comment)
+        expect(lastAction.actionBy).toBe(mockManager.name)
+      })
+
+      it('should handle notification callback', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const expense = contextValue.submitExpense({
+          vendor: 'Vendor 1',
+          totalAmount: 500
+        })
+
+        const notificationCallback = vi.fn()
+        contextValue.commentOnExpense(expense.id, mockManager, 'Comment', notificationCallback)
+
+        expect(notificationCallback).toHaveBeenCalled()
+      })
+
+      it('should throw error for non-existent expense', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        expect(() => {
+          contextValue.commentOnExpense('non-existent-id', mockManager, 'Comment')
+        }).toThrow('Expense not found')
+      })
+    })
+
+    describe('getApprovalConfig', () => {
+      it('should return approval configuration', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const config = contextValue.getApprovalConfig()
+
+        expect(config).toBeDefined()
+        expect(config.requireManagerApproval).toBeDefined()
+        expect(config.requireFinanceApproval).toBeDefined()
+        expect(config.financeApprovalThreshold).toBeDefined()
+      })
+    })
+
+    describe('updateApprovalConfig', () => {
+      it('should update approval configuration', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const newConfig = {
+          requireManagerApproval: true,
+          requireFinanceApproval: true,
+          financeApprovalThreshold: 2000
+        }
+
+        contextValue.updateApprovalConfig(newConfig)
+
+        await waitFor(() => {
+          const config = contextValue.getApprovalConfig()
+          expect(config.financeApprovalThreshold).toBe(2000)
+        })
+      })
+
+      it('should persist config to localStorage', async () => {
+        let contextValue
+        renderWithProviders(
+          <TestComponent onContextValue={(value) => (contextValue = value)} />,
+          mockUser
+        )
+
+        await waitFor(() => {
+          expect(contextValue).toBeDefined()
+        })
+
+        const newConfig = {
+          requireManagerApproval: true,
+          requireFinanceApproval: true,
+          financeApprovalThreshold: 3000
+        }
+
+        contextValue.updateApprovalConfig(newConfig)
+
+        await waitFor(() => {
+          const saved = JSON.parse(localStorage.getItem('approvalConfig'))
+          expect(saved.financeApprovalThreshold).toBe(3000)
+        })
+      })
+    })
+  })
 })

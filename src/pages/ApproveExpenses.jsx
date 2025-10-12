@@ -4,68 +4,182 @@ import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
 import { useSegments } from '../hooks/useSegments'
+import { useNotifications } from '../hooks/useNotifications'
 import { formatCurrency as formatCurrencyUtil } from '../utils/currencyFormatter'
+import { canUserApprove, getStatusDisplay, APPROVAL_STATUS } from '../utils/approvalWorkflow'
 import Tooltip from '../components/Tooltip'
 
 function ApproveExpenses() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const permissions = usePermissions()
-  const { getAllExpenses, updateExpenseStatus } = useExpenseSubmission()
+  const {
+    getAllExpenses,
+    approveExpense,
+    rejectExpense,
+    commentOnExpense,
+    getApprovalConfig
+  } = useExpenseSubmission()
   const { getSegmentById } = useSegments()
+  const {
+    notifyExpenseApproved,
+    notifyExpenseRejected,
+    notifyExpenseCommented,
+    notifyNextApprovalLevel
+  } = useNotifications()
+
   const [expenses, setExpenses] = useState([])
   const [message, setMessage] = useState(null)
+  const [selectedExpense, setSelectedExpense] = useState(null)
+  const [showRejectDialog, setShowRejectDialog] = useState(false)
+  const [showCommentDialog, setShowCommentDialog] = useState(false)
+  const [showHistoryDialog, setShowHistoryDialog] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+  const [comment, setComment] = useState('')
+  const [actionType, setActionType] = useState(null) // 'approve', 'reject', 'comment'
+
+  const approvalConfig = getApprovalConfig()
 
   // Load real expenses from context on mount
   useEffect(() => {
-    setExpenses(getAllExpenses())
+    loadExpenses()
   }, [])
 
-  // Filter expenses based on role
+  const loadExpenses = () => {
+    setExpenses(getAllExpenses())
+  }
+
+  // Filter expenses based on role and approval status
   const getFilteredExpenses = () => {
-    if (permissions.isAdmin) {
-      // Admin can see all expenses
-      return expenses.filter(e => e.status === 'pending')
-    } else if (permissions.isFinance) {
-      // Finance can see all expenses across all departments
-      return expenses.filter(e => e.status === 'pending')
-    } else if (permissions.isManager) {
-      // Manager can only see expenses from their department
-      return expenses.filter(
-        e => e.status === 'pending' && e.department === user.department
+    return expenses.filter(expense => {
+      // Only show expenses that need approval
+      if (expense.status === APPROVAL_STATUS.APPROVED || expense.status === APPROVAL_STATUS.REJECTED) {
+        return false
+      }
+
+      // Check if user can approve this expense
+      return canUserApprove(user, expense, approvalConfig)
+    })
+  }
+
+  const handleApproveClick = (expense) => {
+    setSelectedExpense(expense)
+    setActionType('approve')
+    setComment('')
+    setShowCommentDialog(true)
+  }
+
+  const handleRejectClick = (expense) => {
+    setSelectedExpense(expense)
+    setRejectReason('')
+    setShowRejectDialog(true)
+  }
+
+  const handleCommentClick = (expense) => {
+    setSelectedExpense(expense)
+    setActionType('comment')
+    setComment('')
+    setShowCommentDialog(true)
+  }
+
+  const handleViewHistory = (expense) => {
+    setSelectedExpense(expense)
+    setShowHistoryDialog(true)
+  }
+
+  const handleConfirmApprove = () => {
+    if (!selectedExpense) return
+
+    try {
+      const updatedExpense = approveExpense(
+        selectedExpense.id,
+        user,
+        comment,
+        (type, expense, submitter, approverOrUsers, level) => {
+          if (type === 'approved') {
+            notifyExpenseApproved(expense, submitter, approverOrUsers)
+          } else if (type === 'nextLevel') {
+            notifyNextApprovalLevel(expense, submitter, approverOrUsers, level)
+          }
+        }
       )
+
+      const statusDisplay = getStatusDisplay(updatedExpense.status)
+
+      loadExpenses()
+      setShowCommentDialog(false)
+      setSelectedExpense(null)
+      setComment('')
+
+      setMessage({
+        type: 'success',
+        text: `Expense approved! ${statusDisplay.label}`
+      })
+      setTimeout(() => setMessage(null), 5000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 3000)
     }
-    return []
   }
 
-  const handleApprove = (expenseId) => {
-    // Update status in context
-    updateExpenseStatus(expenseId, 'approved', {
-      approvedBy: user.name,
-      approvedById: user.id,
-      approvedAt: new Date().toISOString()
-    })
+  const handleConfirmReject = () => {
+    if (!selectedExpense || !rejectReason.trim()) {
+      setMessage({ type: 'error', text: 'Please provide a reason for rejection' })
+      setTimeout(() => setMessage(null), 3000)
+      return
+    }
 
-    // Update local state
-    setExpenses(getAllExpenses())
+    try {
+      rejectExpense(
+        selectedExpense.id,
+        user,
+        rejectReason,
+        (type, expense, submitter, approver, reason) => {
+          notifyExpenseRejected(expense, submitter, approver, reason)
+        }
+      )
 
-    setMessage({ type: 'success', text: 'Expense approved successfully!' })
-    setTimeout(() => setMessage(null), 3000)
+      loadExpenses()
+      setShowRejectDialog(false)
+      setSelectedExpense(null)
+      setRejectReason('')
+
+      setMessage({ type: 'success', text: 'Expense rejected' })
+      setTimeout(() => setMessage(null), 3000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 3000)
+    }
   }
 
-  const handleReject = (expenseId) => {
-    // Update status in context
-    updateExpenseStatus(expenseId, 'rejected', {
-      rejectedBy: user.name,
-      rejectedById: user.id,
-      rejectedAt: new Date().toISOString()
-    })
+  const handleConfirmComment = () => {
+    if (!selectedExpense || !comment.trim()) {
+      setMessage({ type: 'error', text: 'Please enter a comment' })
+      setTimeout(() => setMessage(null), 3000)
+      return
+    }
 
-    // Update local state
-    setExpenses(getAllExpenses())
+    try {
+      commentOnExpense(
+        selectedExpense.id,
+        user,
+        comment,
+        (type, expense, submitter, commenter, commentText) => {
+          notifyExpenseCommented(expense, submitter, commenter, commentText)
+        }
+      )
 
-    setMessage({ type: 'success', text: 'Expense rejected successfully!' })
-    setTimeout(() => setMessage(null), 3000)
+      loadExpenses()
+      setShowCommentDialog(false)
+      setSelectedExpense(null)
+      setComment('')
+
+      setMessage({ type: 'success', text: 'Comment added successfully' })
+      setTimeout(() => setMessage(null), 3000)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 3000)
+    }
   }
 
   const formatCurrency = (amount) => {
@@ -83,13 +197,21 @@ function ApproveExpenses() {
     })
   }
 
-  // Get categories from cost segments with segment metadata
+  const formatTimestamp = (timestamp) => {
+    return new Date(timestamp).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  }
+
   const getSegmentCategories = (expense) => {
     if (!expense.costSegments || expense.costSegments.length === 0) {
       return []
     }
 
-    // Get unique categories with their segment metadata
     const uniqueCategories = []
     const seenIds = new Set()
 
@@ -110,7 +232,7 @@ function ApproveExpenses() {
   }
 
   const filteredExpenses = getFilteredExpenses()
-  const totalPendingAmount = filteredExpenses.reduce((sum, exp) => sum + exp.totalAmount, 0)
+  const totalPendingAmount = filteredExpenses.reduce((sum, exp) => sum + (exp.totalAmount || 0), 0)
 
   return (
     <div className="approve-expenses">
@@ -185,95 +307,260 @@ function ApproveExpenses() {
                   <th>Description</th>
                   <th>Date</th>
                   <th>Amount</th>
+                  <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredExpenses.map((expense) => (
-                  <tr key={expense.id}>
-                    <td>
-                      <div className="employee-info">
-                        <span className="employee-avatar">
-                          {expense.submittedBy.charAt(0).toUpperCase()}
-                        </span>
-                        <span className="employee-name">{expense.submittedBy}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="department-badge">{expense.department}</span>
-                    </td>
-                    <td>
-                      <div className="segment-badges">
-                        {getSegmentCategories(expense).length > 0 ? (
-                          getSegmentCategories(expense).slice(0, 2).map((segment, index) => (
-                            <span
-                              key={segment.id}
-                              className="segment-badge"
-                              style={{ borderLeftColor: segment.color }}
-                              title={segment.name}
-                            >
-                              <span className="segment-icon">{segment.icon}</span>
-                              <span className="segment-name">{segment.name}</span>
-                            </span>
-                          ))
-                        ) : (
-                          <span className="category-badge">N/A</span>
-                        )}
-                        {getSegmentCategories(expense).length > 2 && (
-                          <span className="more-segments">
-                            +{getSegmentCategories(expense).length - 2}
+                {filteredExpenses.map((expense) => {
+                  const statusDisplay = getStatusDisplay(expense.status)
+                  return (
+                    <tr key={expense.id}>
+                      <td>
+                        <div className="employee-info">
+                          <span className="employee-avatar">
+                            {expense.submittedBy.charAt(0).toUpperCase()}
                           </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="expense-description">{expense.description}</td>
-                    <td>{formatDate(expense.date)}</td>
-                    <td>
-                      <div className="expense-amount">
-                        {expense.originalCurrency && expense.originalCurrency !== 'USD' ? (
-                          <>
-                            <span className="original-amount">
-                              {formatCurrencyUtil(expense.originalAmount, expense.originalCurrency)}
-                            </span>
-                            <span className="converted-amount">
-                              ≈ {formatCurrency(expense.baseAmount || expense.totalAmount)}
-                              <Tooltip
-                                text={`Exchange rate: 1 ${expense.originalCurrency} = ${expense.exchangeRate?.toFixed(4)} USD (converted on ${formatDate(expense.conversionDate || expense.date)})`}
-                                position="left"
+                          <span className="employee-name">{expense.submittedBy}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="department-badge">{expense.department}</span>
+                      </td>
+                      <td>
+                        <div className="segment-badges">
+                          {getSegmentCategories(expense).length > 0 ? (
+                            getSegmentCategories(expense).slice(0, 2).map((segment) => (
+                              <span
+                                key={segment.id}
+                                className="segment-badge"
+                                style={{ borderLeftColor: segment.color }}
+                                title={segment.name}
                               >
-                                <span className="exchange-rate-icon"> 🔄</span>
-                              </Tooltip>
+                                <span className="segment-icon">{segment.icon}</span>
+                                <span className="segment-name">{segment.name}</span>
+                              </span>
+                            ))
+                          ) : (
+                            <span className="category-badge">N/A</span>
+                          )}
+                          {getSegmentCategories(expense).length > 2 && (
+                            <span className="more-segments">
+                              +{getSegmentCategories(expense).length - 2}
                             </span>
-                          </>
-                        ) : (
-                          <span className="base-amount">
-                            {formatCurrency(expense.totalAmount)}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <div className="action-buttons">
-                        <button
-                          onClick={() => handleApprove(expense.id)}
-                          className="btn-approve"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => handleReject(expense.id)}
-                          className="btn-reject"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          )}
+                        </div>
+                      </td>
+                      <td className="expense-description">{expense.description}</td>
+                      <td>{formatDate(expense.date)}</td>
+                      <td>
+                        <div className="expense-amount">
+                          {expense.originalCurrency && expense.originalCurrency !== 'USD' ? (
+                            <>
+                              <span className="original-amount">
+                                {formatCurrencyUtil(expense.originalAmount, expense.originalCurrency)}
+                              </span>
+                              <span className="converted-amount">
+                                ≈ {formatCurrency(expense.baseAmount || expense.totalAmount)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="base-amount">
+                              {formatCurrency(expense.totalAmount)}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`status-badge ${expense.status}`} title={statusDisplay.description}>
+                          {statusDisplay.icon} {statusDisplay.label}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="action-buttons-vertical">
+                          <button
+                            onClick={() => handleApproveClick(expense)}
+                            className="btn-approve"
+                            title="Approve expense"
+                          >
+                            ✓ Approve
+                          </button>
+                          <button
+                            onClick={() => handleRejectClick(expense)}
+                            className="btn-reject"
+                            title="Reject expense"
+                          >
+                            ✗ Reject
+                          </button>
+                          <button
+                            onClick={() => handleCommentClick(expense)}
+                            className="btn-comment"
+                            title="Add comment"
+                          >
+                            💬 Comment
+                          </button>
+                          <button
+                            onClick={() => handleViewHistory(expense)}
+                            className="btn-secondary btn-small"
+                            title="View history"
+                          >
+                            📋 History
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
         </>
+      )}
+
+      {/* Approve/Comment Dialog */}
+      {showCommentDialog && selectedExpense && (
+        <div className="modal-overlay">
+          <div className="modal-dialog">
+            <div className="modal-header">
+              <h3>{actionType === 'approve' ? 'Approve Expense' : 'Add Comment'}</h3>
+              <button className="modal-close" onClick={() => setShowCommentDialog(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p>
+                <strong>Expense:</strong> {selectedExpense.description}<br />
+                <strong>Amount:</strong> {formatCurrency(selectedExpense.totalAmount)}<br />
+                <strong>Submitted by:</strong> {selectedExpense.submittedBy}
+              </p>
+              <div className="form-field">
+                <label htmlFor="comment">
+                  {actionType === 'approve' ? 'Add an optional comment:' : 'Comment: *'}
+                </label>
+                <textarea
+                  id="comment"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder={actionType === 'approve' ? 'Optional comment...' : 'Add your comment or question...'}
+                  rows="4"
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={() => setShowCommentDialog(false)}>
+                Cancel
+              </button>
+              <button
+                className={actionType === 'approve' ? 'btn-approve' : 'btn-primary'}
+                onClick={actionType === 'approve' ? handleConfirmApprove : handleConfirmComment}
+              >
+                {actionType === 'approve' ? 'Approve' : 'Add Comment'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Dialog */}
+      {showRejectDialog && selectedExpense && (
+        <div className="modal-overlay">
+          <div className="modal-dialog">
+            <div className="modal-header">
+              <h3>Reject Expense</h3>
+              <button className="modal-close" onClick={() => setShowRejectDialog(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <p>
+                <strong>Expense:</strong> {selectedExpense.description}<br />
+                <strong>Amount:</strong> {formatCurrency(selectedExpense.totalAmount)}<br />
+                <strong>Submitted by:</strong> {selectedExpense.submittedBy}
+              </p>
+              <div className="warning-box">
+                ⚠️ This expense will be rejected. The submitter will be notified.
+              </div>
+              <div className="form-field">
+                <label htmlFor="rejectReason">
+                  Reason for Rejection: *
+                </label>
+                <textarea
+                  id="rejectReason"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="Please provide a clear reason for rejecting this expense..."
+                  rows="4"
+                  required
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={() => setShowRejectDialog(false)}>
+                Cancel
+              </button>
+              <button
+                className="btn-reject"
+                onClick={handleConfirmReject}
+                disabled={!rejectReason.trim()}
+              >
+                Reject Expense
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* History Dialog */}
+      {showHistoryDialog && selectedExpense && (
+        <div className="modal-overlay">
+          <div className="modal-dialog modal-large">
+            <div className="modal-header">
+              <h3>Expense History</h3>
+              <button className="modal-close" onClick={() => setShowHistoryDialog(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="expense-details-summary">
+                <p><strong>Expense:</strong> {selectedExpense.description}</p>
+                <p><strong>Amount:</strong> {formatCurrency(selectedExpense.totalAmount)}</p>
+                <p><strong>Submitted by:</strong> {selectedExpense.submittedBy}</p>
+                <p><strong>Date:</strong> {formatDate(selectedExpense.date)}</p>
+              </div>
+
+              <h4>Approval Timeline</h4>
+              <div className="approval-timeline">
+                {selectedExpense.approvalHistory && selectedExpense.approvalHistory.length > 0 ? (
+                  selectedExpense.approvalHistory.map((action, index) => (
+                    <div key={action.id || index} className="timeline-item">
+                      <div className="timeline-marker"></div>
+                      <div className="timeline-content">
+                        <div className="timeline-header">
+                          <span className="timeline-action">
+                            {action.action === 'submitted' && '📝 Submitted'}
+                            {action.action === 'approved' && '✅ Approved'}
+                            {action.action === 'rejected' && '❌ Rejected'}
+                            {action.action === 'commented' && '💬 Commented'}
+                          </span>
+                          <span className="timeline-timestamp">
+                            {formatTimestamp(action.timestamp)}
+                          </span>
+                        </div>
+                        <div className="timeline-details">
+                          <strong>{action.actionBy}</strong> ({action.actionByRole})
+                          {action.comment && (
+                            <div className="timeline-comment">{action.comment}</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p>No history available</p>
+                )}
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button className="btn-secondary" onClick={() => setShowHistoryDialog(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

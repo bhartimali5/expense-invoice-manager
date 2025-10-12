@@ -5,6 +5,7 @@ import SubmitExpense from '../SubmitExpense'
 import { AuthProvider } from '../../context/AuthContext'
 import { ExpenseSubmissionProvider } from '../../context/ExpenseSubmissionContext'
 import { CurrencyProvider } from '../../context/CurrencyContext'
+import { NotificationProvider } from '../../context/NotificationContext'
 
 const mockNavigate = vi.fn()
 
@@ -25,9 +26,11 @@ const renderWithProviders = (currentUser) => {
     <BrowserRouter>
       <AuthProvider>
         <CurrencyProvider>
-          <ExpenseSubmissionProvider>
-            <SubmitExpense />
-          </ExpenseSubmissionProvider>
+          <NotificationProvider>
+            <ExpenseSubmissionProvider>
+              <SubmitExpense />
+            </ExpenseSubmissionProvider>
+          </NotificationProvider>
         </CurrencyProvider>
       </AuthProvider>
     </BrowserRouter>

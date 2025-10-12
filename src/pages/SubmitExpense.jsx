@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
 import { useCurrency } from '../hooks/useCurrency'
+import { useNotifications } from '../hooks/useNotifications'
 import FileUpload from '../components/FileUpload'
 import CostCategorySplitter from '../components/CostCategorySplitter'
 import Tooltip from '../components/Tooltip'
@@ -14,6 +15,7 @@ function SubmitExpense() {
   const { user } = useAuth()
   const { submitExpense, saveDraft } = useExpenseSubmission()
   const { convertCurrency, getExchangeRate, baseCurrency } = useCurrency()
+  const { notifyExpenseSubmitted } = useNotifications()
 
   const [formData, setFormData] = useState({
     documentType: 'expense',
@@ -167,7 +169,9 @@ function SubmitExpense() {
             }]
       }
 
-      const submittedExpense = submitExpense(expenseData)
+      const submittedExpense = submitExpense(expenseData, (expense, submitter, approvers) => {
+        notifyExpenseSubmitted(expense, submitter, approvers)
+      })
 
       setMessage({ type: 'success', text: 'Expense submitted successfully!' })
 

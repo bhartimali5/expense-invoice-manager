@@ -2,6 +2,7 @@ import React from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
 import { useNavigate, Link } from 'react-router-dom'
+import NotificationBell from '../components/NotificationBell'
 
 function Dashboard() {
   const { user, logout } = useAuth()
@@ -18,6 +19,7 @@ function Dashboard() {
       <div className="dashboard-header">
         <h1>Expense & Invoice Manager</h1>
         <div className="user-info">
+          <NotificationBell />
           <div className="user-details">
             <span className="user-name">Welcome, {user?.name}!</span>
             <span className="role-badge role-{user?.role?.toLowerCase()}">{user?.role}</span>
@@ -46,6 +48,12 @@ function Dashboard() {
                 <Link to="/submit-expense" className="btn-primary">Submit Expense</Link>
               </div>
             )}
+
+            <div className="action-card">
+              <h4>My Expenses</h4>
+              <p>Track your submitted expenses and their status</p>
+              <Link to="/my-expenses" className="btn-primary">View My Expenses</Link>
+            </div>
 
             {permissions.canApproveExpenses && (
               <div className="action-card">
@@ -100,6 +108,14 @@ function Dashboard() {
                 <h4>Finance Settings</h4>
                 <p>Configure expense policies and thresholds</p>
                 <Link to="/finance-settings" className="btn-primary">Manage Settings</Link>
+              </div>
+            )}
+
+            {permissions.isAdmin && (
+              <div className="action-card">
+                <h4>Approval Workflow</h4>
+                <p>Configure approval hierarchies and thresholds</p>
+                <Link to="/approval-settings" className="btn-primary">Approval Settings</Link>
               </div>
             )}
           </div>

@@ -3,8 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext'
 import { DepartmentProvider } from './context/DepartmentContext'
 import { ExpenseSubmissionProvider } from './context/ExpenseSubmissionContext'
-import { CurrencyProvider } from './context/CurrencyContext'
+import { CurrencyProvider } from './context/CurrencyProvider'
 import { SegmentProvider } from './context/SegmentContext'
+import { NotificationProvider } from './context/NotificationContext'
 import PrivateRoute from './components/PrivateRoute'
 import RoleProtectedRoute from './components/RoleProtectedRoute'
 import Login from './pages/Login'
@@ -17,6 +18,8 @@ import MyTeam from './pages/MyTeam'
 import ApproveExpenses from './pages/ApproveExpenses'
 import FinanceSettings from './pages/FinanceSettings'
 import SubmitExpense from './pages/SubmitExpense'
+import MyExpenses from './pages/MyExpenses'
+import ApprovalSettings from './pages/ApprovalSettings'
 import { ROLES } from './utils/constants'
 
 function App() {
@@ -25,8 +28,9 @@ function App() {
       <DepartmentProvider>
         <SegmentProvider>
           <CurrencyProvider>
-            <ExpenseSubmissionProvider>
-              <Router>
+            <NotificationProvider>
+              <ExpenseSubmissionProvider>
+                <Router>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -106,10 +110,29 @@ function App() {
                   </PrivateRoute>
                 }
               />
+              <Route
+                path="/my-expenses"
+                element={
+                  <PrivateRoute>
+                    <MyExpenses />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/approval-settings"
+                element={
+                  <PrivateRoute>
+                    <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                      <ApprovalSettings />
+                    </RoleProtectedRoute>
+                  </PrivateRoute>
+                }
+              />
               <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
-              </Router>
-            </ExpenseSubmissionProvider>
+                </Router>
+              </ExpenseSubmissionProvider>
+            </NotificationProvider>
           </CurrencyProvider>
         </SegmentProvider>
       </DepartmentProvider>
