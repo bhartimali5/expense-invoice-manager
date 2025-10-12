@@ -64,11 +64,14 @@ describe('SubmitExpense', () => {
       })
     })
 
-    it('should render info card', async () => {
+    it('should render info card with key terms', async () => {
       renderWithProviders(mockUser)
 
       await waitFor(() => {
-        expect(screen.getByText("What's the difference?")).toBeInTheDocument()
+        expect(screen.getByText('Key Terms Explained')).toBeInTheDocument()
+        expect(screen.getByText(/Invoice:/)).toBeInTheDocument()
+        expect(screen.getByText(/Expense:/)).toBeInTheDocument()
+        expect(screen.getByText(/Segment:/)).toBeInTheDocument()
       })
     })
   })

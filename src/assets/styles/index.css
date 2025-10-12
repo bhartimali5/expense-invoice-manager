@@ -2041,3 +2041,129 @@ input:checked + .toggle-slider:before {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Tooltip Component */
+.tooltip-container {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+}
+
+.tooltip {
+  position: fixed;
+  background-color: #333;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 280px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 9999;
+  pointer-events: none;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.tooltip-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+}
+
+.tooltip-arrow-top {
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top-color: #333;
+}
+
+.tooltip-arrow-bottom {
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-bottom-color: #333;
+}
+
+.tooltip-arrow-left {
+  right: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-left-color: #333;
+}
+
+.tooltip-arrow-right {
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-right-color: #333;
+}
+
+/* Help Icons */
+.help-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  font-size: 16px;
+  margin-left: 4px;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.help-icon:hover,
+.help-icon:focus {
+  opacity: 1;
+}
+
+.help-icon-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #2196F3;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: help;
+  margin-left: 4px;
+  transition: background-color 0.2s;
+}
+
+.help-icon-small:hover,
+.help-icon-small:focus {
+  background-color: #1976D2;
+}
+
+/* Terms List for Info Card */
+.terms-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0 0;
+}
+
+.terms-list li {
+  padding: 8px 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 1.6;
+  border-bottom: 1px solid rgba(33, 150, 243, 0.1);
+}
+
+.terms-list li:last-child {
+  border-bottom: none;
+}
+
+.terms-list li strong {
+  color: #1976D2;
+  font-weight: 600;
+}

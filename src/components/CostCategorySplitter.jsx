@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import Tooltip from './Tooltip'
 
 const COST_CATEGORIES = [
   { id: 'travel', name: 'Travel', description: 'Transportation, flights, accommodation' },
@@ -160,9 +161,17 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
   return (
     <div className="cost-category-splitter">
       <div className="splitter-header">
-        <h3>Cost Category Breakdown</h3>
+        <h3>
+          Cost Category Breakdown{' '}
+          <Tooltip
+            text="A segment is a portion of the total expense allocated to a specific cost category (like Travel, Meals, etc.). Use segments to track how your expense breaks down across different budget categories."
+            position="right"
+          >
+            <span className="help-icon" aria-label="What are segments?">ℹ️</span>
+          </Tooltip>
+        </h3>
         <p className="splitter-description">
-          Split the total amount across different cost categories for better expense tracking
+          Split the total amount across multiple line items for detailed tracking by cost category
         </p>
       </div>
 
@@ -211,13 +220,13 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
         {localSegments.map((segment, index) => (
           <div key={segment.id} className="segment-item">
             <div className="segment-header">
-              <span className="segment-number">Segment {index + 1}</span>
+              <span className="segment-number">Line Item {index + 1}</span>
               {localSegments.length > 1 && (
                 <button
                   type="button"
                   onClick={() => handleRemoveSegment(segment.id)}
                   className="remove-segment-button"
-                  aria-label="Remove segment"
+                  aria-label="Remove line item"
                 >
                   ✕
                 </button>
@@ -226,7 +235,15 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
 
             <div className="segment-fields">
               <div className="field-group">
-                <label>Cost Category</label>
+                <label>
+                  Cost Category{' '}
+                  <Tooltip
+                    text="Select the budget category this portion of the expense belongs to."
+                    position="top"
+                  >
+                    <span className="help-icon-small">?</span>
+                  </Tooltip>
+                </label>
                 <select
                   value={segment.categoryId}
                   onChange={(e) => handleCategoryChange(segment.id, e.target.value)}
@@ -245,7 +262,15 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
 
               <div className="field-row">
                 <div className="field-group">
-                  <label>Amount ($)</label>
+                  <label>
+                    Amount ($){' '}
+                    <Tooltip
+                      text="Enter the dollar amount for this line item. The percentage will auto-calculate based on the total."
+                      position="top"
+                    >
+                      <span className="help-icon-small">?</span>
+                    </Tooltip>
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -253,11 +278,20 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
                     value={segment.amount}
                     onChange={(e) => handleAmountChange(segment.id, e.target.value)}
                     className="segment-amount-input"
+                    placeholder="0.00"
                   />
                 </div>
 
                 <div className="field-group">
-                  <label>Percentage (%)</label>
+                  <label>
+                    Percentage (%){' '}
+                    <Tooltip
+                      text="Enter as percentage of total (0-100%). The dollar amount will auto-calculate."
+                      position="top"
+                    >
+                      <span className="help-icon-small">?</span>
+                    </Tooltip>
+                  </label>
                   <input
                     type="number"
                     min="0"
@@ -266,17 +300,26 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
                     value={segment.percentage.toFixed(1)}
                     onChange={(e) => handlePercentageChange(segment.id, e.target.value)}
                     className="segment-percentage-input"
+                    placeholder="0.0"
                   />
                 </div>
               </div>
 
               <div className="field-group">
-                <label>Description (Optional)</label>
+                <label>
+                  Description (Optional){' '}
+                  <Tooltip
+                    text="Add optional details about what this portion of the expense covers."
+                    position="top"
+                  >
+                    <span className="help-icon-small">?</span>
+                  </Tooltip>
+                </label>
                 <input
                   type="text"
                   value={segment.description}
                   onChange={(e) => handleDescriptionChange(segment.id, e.target.value)}
-                  placeholder="Additional details about this cost category..."
+                  placeholder="e.g., Flight to conference, Hotel for 2 nights..."
                   className="segment-description-input"
                 />
               </div>

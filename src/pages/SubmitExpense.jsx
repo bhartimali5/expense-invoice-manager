@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
 import FileUpload from '../components/FileUpload'
 import CostCategorySplitter from '../components/CostCategorySplitter'
+import Tooltip from '../components/Tooltip'
 
 function SubmitExpense() {
   const navigate = useNavigate()
@@ -191,11 +192,18 @@ function SubmitExpense() {
       <div className="expense-info-card">
         <div className="info-icon">ℹ️</div>
         <div className="info-content">
-          <strong>What's the difference?</strong>
-          <p>
-            An <strong>Invoice</strong> is a bill from a vendor/supplier for goods or services.
-            An <strong>Expense</strong> is any other business spend that may need reimbursement or payment.
-          </p>
+          <strong>Key Terms Explained</strong>
+          <ul className="terms-list">
+            <li>
+              <strong>Invoice:</strong> A bill from a vendor/supplier for goods or services they provided (e.g., a contractor's bill for work completed).
+            </li>
+            <li>
+              <strong>Expense:</strong> Any other business cost you paid that may need reimbursement or payment (e.g., travel, meals, supplies).
+            </li>
+            <li>
+              <strong>Segment:</strong> A way to split one expense across multiple budget categories. For example, a $100 conference expense might be 60% Travel ($60) and 40% Meals ($40).
+            </li>
+          </ul>
         </div>
       </div>
 
@@ -242,7 +250,13 @@ function SubmitExpense() {
           <div className="form-grid">
             <div className="form-field">
               <label htmlFor="date">
-                Date <span className="required">*</span>
+                Date <span className="required">*</span>{' '}
+                <Tooltip
+                  text="The date the expense occurred or the invoice was received."
+                  position="right"
+                >
+                  <span className="help-icon-small">?</span>
+                </Tooltip>
               </label>
               <input
                 id="date"
@@ -257,7 +271,13 @@ function SubmitExpense() {
 
             <div className="form-field">
               <label htmlFor="vendor">
-                Vendor/Supplier Name <span className="required">*</span>
+                Vendor/Supplier Name <span className="required">*</span>{' '}
+                <Tooltip
+                  text="The company or person you paid or who sent the invoice (e.g., Acme Corp, John's Consulting)."
+                  position="right"
+                >
+                  <span className="help-icon-small">?</span>
+                </Tooltip>
               </label>
               <input
                 id="vendor"
@@ -272,7 +292,13 @@ function SubmitExpense() {
 
             <div className="form-field">
               <label htmlFor="totalAmount">
-                Total Amount ($) <span className="required">*</span>
+                Total Amount ($) <span className="required">*</span>{' '}
+                <Tooltip
+                  text="The complete amount including all taxes and fees. This is the total you paid or will pay."
+                  position="right"
+                >
+                  <span className="help-icon-small">?</span>
+                </Tooltip>
               </label>
               <input
                 id="totalAmount"
@@ -289,7 +315,13 @@ function SubmitExpense() {
 
             <div className="form-field full-width">
               <label htmlFor="description">
-                Description/Purpose <span className="required">*</span>
+                Description/Purpose <span className="required">*</span>{' '}
+                <Tooltip
+                  text="Explain what this expense was for and why it was necessary for business (minimum 10 characters)."
+                  position="right"
+                >
+                  <span className="help-icon-small">?</span>
+                </Tooltip>
               </label>
               <textarea
                 id="description"
@@ -308,10 +340,16 @@ function SubmitExpense() {
         {/* Document Attachments */}
         <div className="form-section">
           <h3>
-            Document Attachments <span className="required">*</span>
+            Document Attachments <span className="required">*</span>{' '}
+            <Tooltip
+              text="Upload the receipt, invoice, or proof of payment. Accepted formats: PDF, images (PNG, JPG), Excel files."
+              position="right"
+            >
+              <span className="help-icon">ℹ️</span>
+            </Tooltip>
           </h3>
           <p className="section-description">
-            Upload receipts, invoices, or supporting documents
+            Upload receipts, invoices, or supporting documents (Max 5 files, 10MB each)
           </p>
           <FileUpload
             files={formData.files}
