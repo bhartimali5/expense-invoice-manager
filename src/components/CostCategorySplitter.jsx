@@ -1,28 +1,25 @@
 import React, { useState, useEffect } from 'react'
 import Tooltip from './Tooltip'
-
-const COST_CATEGORIES = [
-  { id: 'travel', name: 'Travel', description: 'Transportation, flights, accommodation' },
-  { id: 'meals', name: 'Meals & Entertainment', description: 'Client dinners, team meals' },
-  { id: 'supplies', name: 'Office Supplies', description: 'Stationery, equipment' },
-  { id: 'software', name: 'Software & Subscriptions', description: 'SaaS, licenses' },
-  { id: 'training', name: 'Training & Development', description: 'Courses, conferences' },
-  { id: 'marketing', name: 'Marketing & Advertising', description: 'Ads, promotional materials' },
-  { id: 'utilities', name: 'Utilities', description: 'Phone, internet, electricity' },
-  { id: 'other', name: 'Other', description: 'Miscellaneous expenses' }
-]
+import { useSegments } from '../hooks/useSegments'
+import { useAuth } from '../hooks/useAuth'
 
 function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSplitting = false }) {
+  const { user } = useAuth()
+  const { getSegmentsByAccess } = useSegments()
   const [localSegments, setLocalSegments] = useState(segments)
   const [error, setError] = useState(null)
+
+  // Get available categories based on user's department and role
+  const availableCategories = getSegmentsByAccess(user?.department, user?.role)
 
   useEffect(() => {
     // Initialize with single segment if empty and amount is provided
     if (localSegments.length === 0 && totalAmount > 0 && !enableSplitting) {
+      const defaultCategory = availableCategories.find(c => c.id === 'other') || availableCategories[0]
       const defaultSegment = {
         id: `segment-${Date.now()}`,
-        categoryId: 'other',
-        categoryName: 'Other',
+        categoryId: defaultCategory?.id || 'other',
+        categoryName: defaultCategory?.name || 'Other',
         amount: totalAmount,
         percentage: 100,
         description: ''
@@ -30,7 +27,7 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
       setLocalSegments([defaultSegment])
       onChange([defaultSegment])
     }
-  }, [totalAmount, enableSplitting])
+  }, [totalAmount, enableSplitting, availableCategories])
 
   useEffect(() => {
     validateSegments()
@@ -57,10 +54,11 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
   const handleAddSegment = () => {
     const remainingAmount = totalAmount - localSegments.reduce((sum, seg) => sum + (parseFloat(seg.amount) || 0), 0)
 
+    const defaultCategory = availableCategories.find(c => c.id === 'other') || availableCategories[0]
     const newSegment = {
       id: `segment-${Date.now()}`,
-      categoryId: 'other',
-      categoryName: 'Other',
+      categoryId: defaultCategory?.id || 'other',
+      categoryName: defaultCategory?.name || 'Other',
       amount: Math.max(0, remainingAmount),
       percentage: Math.max(0, (remainingAmount / totalAmount) * 100),
       description: ''
@@ -83,11 +81,11 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
   }
 
   const handleCategoryChange = (segmentId, categoryId) => {
-    const category = COST_CATEGORIES.find(c => c.id === categoryId)
+    const category = availableCategories.find(c => c.id === categoryId)
 
     const updated = localSegments.map(seg =>
       seg.id === segmentId
-        ? { ...seg, categoryId, categoryName: category.name }
+        ? { ...seg, categoryId, categoryName: category?.name || 'Other' }
         : seg
     )
 
@@ -249,14 +247,14 @@ function CostCategorySplitter({ totalAmount, segments = [], onChange, enableSpli
                   onChange={(e) => handleCategoryChange(segment.id, e.target.value)}
                   className="segment-category-select"
                 >
-                  {COST_CATEGORIES.map(cat => (
+                  {availableCategories.map(cat => (
                     <option key={cat.id} value={cat.id}>
-                      {cat.name}
+                      {cat.icon} {cat.name}
                     </option>
                   ))}
                 </select>
                 <span className="category-description">
-                  {COST_CATEGORIES.find(c => c.id === segment.categoryId)?.description}
+                  {availableCategories.find(c => c.id === segment.categoryId)?.description}
                 </span>
               </div>
 

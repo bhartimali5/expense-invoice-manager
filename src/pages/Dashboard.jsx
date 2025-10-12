@@ -79,6 +79,14 @@ function Dashboard() {
               </div>
             )}
 
+            {permissions.isAdmin && (
+              <div className="action-card">
+                <h4>Manage Segments</h4>
+                <p>Create and manage cost categories (segments)</p>
+                <Link to="/segments" className="btn-primary">Manage Segments</Link>
+              </div>
+            )}
+
             {(permissions.isManager || permissions.isAdmin) && (
               <div className="action-card">
                 <h4>My Team</h4>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
 import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
+import { useSegments } from '../hooks/useSegments'
 import { formatCurrency as formatCurrencyUtil } from '../utils/currencyFormatter'
 import Tooltip from '../components/Tooltip'
 
@@ -11,6 +12,7 @@ function ApproveExpenses() {
   const { user } = useAuth()
   const permissions = usePermissions()
   const { getAllExpenses, updateExpenseStatus } = useExpenseSubmission()
+  const { getSegmentById } = useSegments()
   const [expenses, setExpenses] = useState([])
   const [message, setMessage] = useState(null)
 
@@ -81,21 +83,30 @@ function ApproveExpenses() {
     })
   }
 
-  // Get categories from cost segments
-  const getCategoriesDisplay = (expense) => {
+  // Get categories from cost segments with segment metadata
+  const getSegmentCategories = (expense) => {
     if (!expense.costSegments || expense.costSegments.length === 0) {
-      return 'N/A'
+      return []
     }
 
-    // Get unique category names
-    const categories = [...new Set(expense.costSegments.map(seg => seg.categoryName))]
+    // Get unique categories with their segment metadata
+    const uniqueCategories = []
+    const seenIds = new Set()
 
-    // Show first category, and "+X more" if there are multiple
-    if (categories.length === 1) {
-      return categories[0]
-    } else {
-      return `${categories[0]} +${categories.length - 1}`
-    }
+    expense.costSegments.forEach(seg => {
+      if (!seenIds.has(seg.categoryId)) {
+        seenIds.add(seg.categoryId)
+        const segmentData = getSegmentById(seg.categoryId)
+        uniqueCategories.push({
+          id: seg.categoryId,
+          name: seg.categoryName,
+          icon: segmentData?.icon || '📋',
+          color: segmentData?.color || '#9E9E9E'
+        })
+      }
+    })
+
+    return uniqueCategories
   }
 
   const filteredExpenses = getFilteredExpenses()
@@ -192,7 +203,28 @@ function ApproveExpenses() {
                       <span className="department-badge">{expense.department}</span>
                     </td>
                     <td>
-                      <span className="category-badge">{getCategoriesDisplay(expense)}</span>
+                      <div className="segment-badges">
+                        {getSegmentCategories(expense).length > 0 ? (
+                          getSegmentCategories(expense).slice(0, 2).map((segment, index) => (
+                            <span
+                              key={segment.id}
+                              className="segment-badge"
+                              style={{ borderLeftColor: segment.color }}
+                              title={segment.name}
+                            >
+                              <span className="segment-icon">{segment.icon}</span>
+                              <span className="segment-name">{segment.name}</span>
+                            </span>
+                          ))
+                        ) : (
+                          <span className="category-badge">N/A</span>
+                        )}
+                        {getSegmentCategories(expense).length > 2 && (
+                          <span className="more-segments">
+                            +{getSegmentCategories(expense).length - 2}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="expense-description">{expense.description}</td>
                     <td>{formatDate(expense.date)}</td>

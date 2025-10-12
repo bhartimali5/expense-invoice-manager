@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { DepartmentProvider } from './context/DepartmentContext'
 import { ExpenseSubmissionProvider } from './context/ExpenseSubmissionContext'
 import { CurrencyProvider } from './context/CurrencyContext'
+import { SegmentProvider } from './context/SegmentContext'
 import PrivateRoute from './components/PrivateRoute'
 import RoleProtectedRoute from './components/RoleProtectedRoute'
 import Login from './pages/Login'
@@ -11,6 +12,7 @@ import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import UserManagement from './pages/UserManagement'
 import DepartmentManagement from './pages/DepartmentManagement'
+import SegmentManagement from './pages/SegmentManagement'
 import MyTeam from './pages/MyTeam'
 import ApproveExpenses from './pages/ApproveExpenses'
 import FinanceSettings from './pages/FinanceSettings'
@@ -21,9 +23,10 @@ function App() {
   return (
     <AuthProvider>
       <DepartmentProvider>
-        <CurrencyProvider>
-          <ExpenseSubmissionProvider>
-            <Router>
+        <SegmentProvider>
+          <CurrencyProvider>
+            <ExpenseSubmissionProvider>
+              <Router>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -51,6 +54,16 @@ function App() {
                   <PrivateRoute>
                     <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
                       <DepartmentManagement />
+                    </RoleProtectedRoute>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/segments"
+                element={
+                  <PrivateRoute>
+                    <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                      <SegmentManagement />
                     </RoleProtectedRoute>
                   </PrivateRoute>
                 }
@@ -95,9 +108,10 @@ function App() {
               />
               <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
-            </Router>
-          </ExpenseSubmissionProvider>
-        </CurrencyProvider>
+              </Router>
+            </ExpenseSubmissionProvider>
+          </CurrencyProvider>
+        </SegmentProvider>
       </DepartmentProvider>
     </AuthProvider>
   )
