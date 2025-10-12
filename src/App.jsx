@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext'
 import { DepartmentProvider } from './context/DepartmentContext'
 import { ExpenseSubmissionProvider } from './context/ExpenseSubmissionContext'
-import { CurrencyProvider } from './context/CurrencyProvider'
+import { CurrencyProvider } from './context/CurrencyContext'
 import { SegmentProvider } from './context/SegmentContext'
 import { NotificationProvider } from './context/NotificationContext'
 import PrivateRoute from './components/PrivateRoute'
@@ -20,6 +20,7 @@ import FinanceSettings from './pages/FinanceSettings'
 import SubmitExpense from './pages/SubmitExpense'
 import MyExpenses from './pages/MyExpenses'
 import ApprovalSettings from './pages/ApprovalSettings'
+import Analytics from './pages/Analytics'
 import { ROLES } from './utils/constants'
 
 function App() {
@@ -125,6 +126,14 @@ function App() {
                     <RoleProtectedRoute allowedRoles={[ROLES.ADMIN]}>
                       <ApprovalSettings />
                     </RoleProtectedRoute>
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <PrivateRoute>
+                    <Analytics />
                   </PrivateRoute>
                 }
               />

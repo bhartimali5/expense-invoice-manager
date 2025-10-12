@@ -65,9 +65,9 @@ function Dashboard() {
 
             {permissions.canViewReports && (
               <div className="action-card">
-                <h4>View Reports</h4>
-                <p>Access expense reports and analytics</p>
-                <button className="btn-primary">View Reports</button>
+                <h4>Analytics & Reports</h4>
+                <p>View dashboards, charts, and export reports</p>
+                <Link to="/analytics" className="btn-primary">View Analytics</Link>
               </div>
             )}
 
