@@ -1,78 +1,21 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { usePermissions } from '../hooks/usePermissions'
-
-// Mock expense data for demonstration
-const MOCK_EXPENSES = [
-  {
-    id: 'exp-001',
-    submittedBy: 'Alice Johnson',
-    submittedById: 'user-001',
-    department: 'Engineering',
-    amount: 450.00,
-    category: 'Travel',
-    description: 'Client meeting in San Francisco',
-    date: '2025-10-05',
-    status: 'pending',
-    submittedAt: '2025-10-05T10:30:00Z'
-  },
-  {
-    id: 'exp-002',
-    submittedBy: 'Bob Smith',
-    submittedById: 'user-002',
-    department: 'Marketing',
-    amount: 125.50,
-    category: 'Meals',
-    description: 'Team lunch with partners',
-    date: '2025-10-07',
-    status: 'pending',
-    submittedAt: '2025-10-07T14:20:00Z'
-  },
-  {
-    id: 'exp-003',
-    submittedBy: 'Carol Davis',
-    submittedById: 'user-003',
-    department: 'Engineering',
-    amount: 89.99,
-    category: 'Office Supplies',
-    description: 'Ergonomic keyboard and mouse',
-    date: '2025-10-08',
-    status: 'pending',
-    submittedAt: '2025-10-08T09:15:00Z'
-  },
-  {
-    id: 'exp-004',
-    submittedBy: 'David Lee',
-    submittedById: 'user-004',
-    department: 'Sales',
-    amount: 1250.00,
-    category: 'Travel',
-    description: 'Conference attendance - New York',
-    date: '2025-10-06',
-    status: 'pending',
-    submittedAt: '2025-10-06T16:45:00Z'
-  },
-  {
-    id: 'exp-005',
-    submittedBy: 'Emma Wilson',
-    submittedById: 'user-005',
-    department: 'Marketing',
-    amount: 320.00,
-    category: 'Software',
-    description: 'Design tools subscription',
-    date: '2025-10-09',
-    status: 'pending',
-    submittedAt: '2025-10-09T11:30:00Z'
-  }
-]
+import { useExpenseSubmission } from '../hooks/useExpenseSubmission'
 
 function ApproveExpenses() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const permissions = usePermissions()
-  const [expenses, setExpenses] = useState(MOCK_EXPENSES)
+  const { getAllExpenses, updateExpenseStatus } = useExpenseSubmission()
+  const [expenses, setExpenses] = useState([])
   const [message, setMessage] = useState(null)
+
+  // Load real expenses from context on mount
+  useEffect(() => {
+    setExpenses(getAllExpenses())
+  }, [])
 
   // Filter expenses based on role
   const getFilteredExpenses = () => {
@@ -92,25 +35,31 @@ function ApproveExpenses() {
   }
 
   const handleApprove = (expenseId) => {
-    setExpenses(prevExpenses =>
-      prevExpenses.map(exp =>
-        exp.id === expenseId
-          ? { ...exp, status: 'approved', approvedBy: user.name, approvedAt: new Date().toISOString() }
-          : exp
-      )
-    )
+    // Update status in context
+    updateExpenseStatus(expenseId, 'approved', {
+      approvedBy: user.name,
+      approvedById: user.id,
+      approvedAt: new Date().toISOString()
+    })
+
+    // Update local state
+    setExpenses(getAllExpenses())
+
     setMessage({ type: 'success', text: 'Expense approved successfully!' })
     setTimeout(() => setMessage(null), 3000)
   }
 
   const handleReject = (expenseId) => {
-    setExpenses(prevExpenses =>
-      prevExpenses.map(exp =>
-        exp.id === expenseId
-          ? { ...exp, status: 'rejected', approvedBy: user.name, approvedAt: new Date().toISOString() }
-          : exp
-      )
-    )
+    // Update status in context
+    updateExpenseStatus(expenseId, 'rejected', {
+      rejectedBy: user.name,
+      rejectedById: user.id,
+      rejectedAt: new Date().toISOString()
+    })
+
+    // Update local state
+    setExpenses(getAllExpenses())
+
     setMessage({ type: 'success', text: 'Expense rejected successfully!' })
     setTimeout(() => setMessage(null), 3000)
   }
@@ -130,8 +79,25 @@ function ApproveExpenses() {
     })
   }
 
+  // Get categories from cost segments
+  const getCategoriesDisplay = (expense) => {
+    if (!expense.costSegments || expense.costSegments.length === 0) {
+      return 'N/A'
+    }
+
+    // Get unique category names
+    const categories = [...new Set(expense.costSegments.map(seg => seg.categoryName))]
+
+    // Show first category, and "+X more" if there are multiple
+    if (categories.length === 1) {
+      return categories[0]
+    } else {
+      return `${categories[0]} +${categories.length - 1}`
+    }
+  }
+
   const filteredExpenses = getFilteredExpenses()
-  const totalPendingAmount = filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0)
+  const totalPendingAmount = filteredExpenses.reduce((sum, exp) => sum + exp.totalAmount, 0)
 
   return (
     <div className="approve-expenses">
@@ -224,11 +190,11 @@ function ApproveExpenses() {
                       <span className="department-badge">{expense.department}</span>
                     </td>
                     <td>
-                      <span className="category-badge">{expense.category}</span>
+                      <span className="category-badge">{getCategoriesDisplay(expense)}</span>
                     </td>
                     <td className="expense-description">{expense.description}</td>
                     <td>{formatDate(expense.date)}</td>
-                    <td className="expense-amount">{formatCurrency(expense.amount)}</td>
+                    <td className="expense-amount">{formatCurrency(expense.totalAmount)}</td>
                     <td>
                       <div className="action-buttons">
                         <button
